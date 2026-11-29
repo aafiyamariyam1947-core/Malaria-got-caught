@@ -205,7 +205,7 @@ if records:
                 st.markdown("**Predicted Species:** `No Plasmodium Detected`")
                 st.markdown("**Parasite Life Phase:** `Normal Normocyte`")
 
-                with col_rx:
+                        with col_rx:
             st.markdown("##### 🩺 WHO / ICMR Clinical Protocol")
             if is_para:
                 if "falciparum" in top_species.lower() or "schizont" in top_phase.lower():
