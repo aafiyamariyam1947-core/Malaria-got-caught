@@ -31,13 +31,12 @@ URL = "https://" + ".".join(["github", "com"]) + "/aafiyamariyam1947-core/Malari
 PATH = "erythrosight_v2_multinet.pth"
 SP = ["Plasmodium falciparum", "Plasmodium vivax", "Plasmodium malariae", "Plasmodium ovale", "Uninfected"]
 PH = ["Ring Stage", "Trophozoite", "Schizont", "Gametocyte", "Normal Normocyte"]
-
 req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
 dl = lambda: open(PATH, "wb").write(urllib.request.urlopen(req).read()) if (not os.path.exists(PATH) or not (os.path.getsize(PATH) > 50000000)) else None
 mk = lambda b, f: (setattr(b, "fc", nn.Identity()), type("M", (nn.Module,), {"_" + "_init_" + "_": lambda s: (getattr(nn.Module, "_" + "_init_" + "_")(s), setattr(s, "bb", b), setattr(s, "h1", nn.Linear(f, 2)), setattr(s, "h2", nn.Linear(f, 5)), setattr(s, "h3", nn.Linear(f, 5))) and None, "forward": lambda s, x: (lambda z: (s.h1(z), s.h2(z), s.h3(z)))(s.bb(x))})())[-1]
 m = st.cache_resource(lambda: (dl(), (lambda b: (lambda net: (net.load_state_dict(torch.load(PATH, map_location="cpu", weights_only=False)), net.eval(), net)[-1])(mk(b, b.fc.in_features)))(models.resnet50(weights=None)))[-1])()
 
-demo = lambda k: (lambda im: (lambda d: (d.ellipse((18, 18, 142, 142), fill=(214, 165, 182), width=3), d.ellipse((46, 46, 114, 114), fill=(228, 185, 198)), (d.ellipse((56, 52, 92, 88), outline=(92, 54, 148), width=5), d.ellipse((80, 54, 93, 67), fill=(68, 20, 115))) if k == "ring" else (list(map(lambda c: d.ellipse((c - 8, c - 8, c + 8, c + 8), fill=(76, 26, 124)), ((62, 62), (88, 60), (65, 90), (92, 88)))) if k == "schiz" else None), im)[-1])(ImageDraw.Draw(im)))(Image.new("RGB", (160, 160), (22, 18, 30)))
+demo = lambda k: (lambda im: (lambda d: (d.ellipse((18, 18, 142, 142), fill=(214, 165, 182), width=3), d.ellipse((46, 46, 114, 114), fill=(228, 185, 198)), (d.ellipse((56, 52, 92, 88), outline=(92, 54, 148), width=5), d.ellipse((80, 54, 93, 67), fill=(68, 20, 115))) if k == "ring" else (list(map(lambda c: d.ellipse((c[0] - 8, c[1] - 8, c[0] + 8, c[1] + 8), fill=(76, 26, 124)), ((62, 62), (88, 60), (65, 90), (92, 88)))) if k == "schiz" else None), im)[-1])(ImageDraw.Draw(im)))(Image.new("RGB", (160, 160), (22, 18, 30)))
 tfm = transforms.Compose([transforms.Resize((160, 160)), transforms.ToTensor(), transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])
 fwd = lambda x, a: (lambda h, c: (getattr(c, "_" + "_enter_" + "_")(), (lambda o: (getattr(c, "_" + "_exit_" + "_")(None, None, None), h.remove(), o)[-1])(m(x)))[-1])(m.bb.layer4.register_forward_hook(lambda _, __, o: a.append(o.detach())), torch.no_grad())
 scan = lambda im: (lambda rgb, a: (lambda o1, o2, o3: (rgb.resize((160, 160)), (lambda c: np.array(Image.fromarray(np.uint8((c / (c.max() + 1e-8)) * 255)).resize((160, 160))))(np.maximum(a.pop().squeeze(0).mean(0).numpy(), 0)), torch.softmax(o1, 1).squeeze(0).tolist(), torch.softmax(o2, 1).squeeze(0).tolist(), torch.softmax(o3, 1).squeeze(0).tolist()))(*fwd(tfm(rgb).unsqueeze(0), a)))(im.convert("RGB"), [])
@@ -52,12 +51,13 @@ st.session_state.update({"demo": None}) if files else None
 
 dc = st.session_state.demo
 recs = [(f.name, *scan(Image.open(f))) for f in files] if files else ([(f"REF_{dc}.png", *scan(demo(dc)))] if dc else [])
-tot, inf = len(recs), sum(1 for nm, im, cm, pst, psp, pph in recs if pst >= 0.5)
-list(map(lambda r: (lambda nm, im, cm, pst, psp, pph: st.session_state.hist.append({"Time": datetime.now().strftime("%H:%M:%S"), "Accession": acc, "Slide": nm, "Result": "POSITIVE" if pst >= 0.5 else "NEGATIVE", "Conf": f"{(pst if pst >= 0.5 else pst)*100:.1f}%", "Species": SP[int(np.argmax(psp[:4]))] if pst >= 0.5 else "None", "Stage": PH[int(np.argmax(pph[:4]))] if pst >= 0.5 else "Normocyte"}) if not any(h["Slide"] == nm and h["Accession"] == acc for h in st.session_state.hist) else None)(*r), recs))
+tot, inf = len(recs), sum(1 for nm, im, cm, pst, psp, pph in recs if pst[1] >= 0.5)
+list(map(lambda r: (lambda nm, im, cm, pst, psp, pph: st.session_state.hist.append({"Time": datetime.now().strftime("%H:%M:%S"), "Accession": acc, "Slide": nm, "Result": "POSITIVE" if pst[1] >= 0.5 else "NEGATIVE", "Conf": f"{(pst[1] if pst[1] >= 0.5 else pst[0])*100:.1f}%", "Species": SP[int(np.argmax(psp[:4]))] if pst[1] >= 0.5 else "None", "Stage": PH[int(np.argmax(pph[:4]))] if pst[1] >= 0.5 else "Normocyte"}) if not any(h["Slide"] == nm and h["Accession"] == acc for h in st.session_state.hist) else None)(*r), recs))
 
-idx = st.selectbox("Active Slide", range(tot), format_func=lambda i: recs[i]) if tot > 1 else 0
+idx = st.selectbox("Active Slide", range(tot), format_func=lambda i: recs[i][0]) if tot > 1 else 0
 name, img, cam, p_st, p_sp, p_ph = recs[idx]
-pos = p_st >= 0.5
+pos = p_st[1] >= 0.5
+conf = p_st[1] if pos else p_st[0]
 sp_top, ph_top = (SP[int(np.argmax(p_sp[:4]))], PH[int(np.argmax(p_ph[:4]))]) if pos else ("None", "Normocyte")
 
 k1, k2, k3, k4 = st.columns(4)
@@ -75,7 +75,7 @@ ax.axis("off")
 left.pyplot(fig, use_container_width=True)
 left.caption(f"{name} | {view} | {theme}")
 
-right.error(f"POSITIVE ({p_st*100:.1f}%)") if (menu == "Diagnostic Console" and pos) else (right.success(f"NEGATIVE ({p_st*100:.1f}%)") if menu == "Diagnostic Console" else None)
+right.error(f"POSITIVE ({conf*100:.1f}%)") if (menu == "Diagnostic Console" and pos) else (right.success(f"NEGATIVE ({conf*100:.1f}%)") if menu == "Diagnostic Console" else None)
 right.metric("Predicted Species", sp_top) if menu == "Diagnostic Console" else None
 right.metric("Parasite Stage", ph_top) if menu == "Diagnostic Console" else None
 right.info(f"Clinical Notes: {notes}") if menu == "Diagnostic Console" else None
