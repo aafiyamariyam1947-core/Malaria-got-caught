@@ -1,4 +1,3 @@
-
 import os, urllib.request
 from datetime import datetime
 import streamlit as st
@@ -37,7 +36,7 @@ accent_c = "#E11D48"
 
 svg_logo = '' 
 
-st.markdown(f"#MainMenu, footer, header {{visibility: hidden;}} .stApp {{background-color: {bg_main}; color: {fg_main}; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;}} .es-topbar {{display: flex; align-items: center; justify-content: space-between; background: {bg_card}; border: 1px solid {border_c}; border-left: 4px solid {accent_c}; padding: 16px 22px; border-radius: 8px; margin-bottom: 16px;}} .es-brand-wrap {{display: flex; align-items: center; gap: 16px;}} .es-wordmark {{font-size: 28px; font-weight: 800; letter-spacing: -0.6px; color: {fg_main}; line-height: 1.1;}} .es-wordmark span {{color: #38BDF8; font-weight: 700;}} .es-tagline {{font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: {fg_mute}; margin-top: 3px;}} .es-credit {{text-align: right; font-size: 12px; color: {fg_mute}; line-height: 1.5;}} .es-credit strong {{color: {fg_main};}} .es-badge {{display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; background: {bg_sub}; border: 1px solid {border_c}; color: #38BDF8;}} .es-box {{background: {bg_card}; border: 1px solid {border_c}; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;}}{svg_logo}ErythroSightComputational Hematology & Explainable Slide Diagnostics****Dr. Mohd Asjad Laboratory for Computational HematologySystem Architecture & Deep Learning by ****Aafiya MariyamACCESSION: {accession_id}  {patient_meta}", unsafe_allow_html=True) 
+st.markdown(f"#MainMenu, footer, header {{visibility: hidden;}} .stApp {{background-color: {bg_main}; color: {fg_main}; font-family: 'Inter', sans-serif;}} .es-topbar {{display: flex; align-items: center; justify-content: space-between; background: {bg_card}; border: 1px solid {border_c}; border-left: 4px solid {accent_c}; padding: 16px 22px; border-radius: 8px; margin-bottom: 16px;}} .es-brand-wrap {{display: flex; align-items: center; gap: 16px;}} .es-wordmark {{font-size: 28px; font-weight: 800; letter-spacing: -0.6px; color: {fg_main}; line-height: 1.1;}} .es-wordmark span {{color: #38BDF8; font-weight: 700;}} .es-tagline {{font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: {fg_mute}; margin-top: 3px;}} .es-credit {{text-align: right; font-size: 12px; color: {fg_mute}; line-height: 1.5;}} .es-credit strong {{color: {fg_main};}} .es-badge {{display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; background: {bg_sub}; border: 1px solid {border_c}; color: #38BDF8;}} .es-box {{background: {bg_card}; border: 1px solid {border_c}; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;}}{svg_logo}ErythroSightComputational Hematology & Explainable Slide Diagnostics****Dr. Mohd Asjad Laboratory for Computational HematologySystem Architecture & Deep Learning by ****Aafiya MariyamACCESSION: {accession_id}  {patient_meta}", unsafe_allow_html=True) 
 
 U1 = "https://" + ".".join(["github", "com"]) + "/aafiyamariyam1947-core/"
 U2 = "Malaria-got-caught/releases/download/V-1.0/erythrosight_v2_multinet.pth"
@@ -48,7 +47,7 @@ SPECIES_LABELS = ["Plasmodium falciparum", "Plasmodium vivax", "Plasmodium malar
 PHASE_LABELS = ["Ring Stage (Early Trophozoite)", "Trophozoite (Growing Stage)", "Schizont (Segmenting / High-Risk)", "Gametocyte (Sexual Stage)", "Normal Normocyte"] 
 
 dl_fn = lambda: open(MODEL_PATH, "wb").write(urllib.request.urlopen(urllib.request.Request(MODEL_URL, headers={"User-Agent": "Mozilla/5.0"})).read()) if ((not os.path.exists(MODEL_PATH)) or (os.path.getsize(MODEL_PATH) < 50000000)) else None
-init_net = lambda b, feat: (setattr(b, "fc", nn.Identity()), type("MultiNet", (nn.Module,), {"**init**": lambda s: (nn.Module.**init**(s), setattr(s, "bb", b), setattr(s, "h1", nn.Linear(feat, 2)), setattr(s, "h2", nn.Linear(feat, 5)), setattr(s, "h3", nn.Linear(feat, 5))) and None, "forward": lambda s, x: (lambda z: (s.h1(z), s.h2(z), s.h3(z)))(s.bb(x))})())
+init_net = lambda b, feat: (setattr(b, "fc", nn.Identity()), type("MultiNet", (nn.Module,), {"*" + "*init*" + "*": lambda s: (getattr(nn.Module, "*" + "*init*" + "*")(s), setattr(s, "bb", b), setattr(s, "h1", nn.Linear(feat, 2)), setattr(s, "h2", nn.Linear(feat, 5)), setattr(s, "h3", nn.Linear(feat, 5))) and None, "forward": lambda s, x: (lambda z: (s.h1(z), s.h2(z), s.h3(z)))(s.bb(x))})())
 build_and_load = lambda: (dl_fn(), (lambda b: (lambda m: (m.load_state_dict(torch.load(MODEL_PATH, map_location="cpu", weights_only=False)), m.eval(), m)[-1])(init_net(b, b.fc.in_features)))(models.resnet50(weights=None)))[-1] 
 
 load_model = st.cache_resource(build_and_load)
@@ -59,7 +58,7 @@ draw_schiz = lambda d: list(map(lambda c: d.ellipse((c-8, c-8, c+8, c+8), fill=(
 make_demo_cell = lambda kind: (lambda img: (lambda d: (d.ellipse((18, 18, 142, 142), fill=(214, 165, 182), outline=(180, 125, 145), width=3), d.ellipse((46, 46, 114, 114), fill=(228, 185, 198)), draw_ring(d) if kind == "ring" else (draw_schiz(d) if kind == "schizont" else None), img)[-1])(ImageDraw.Draw(img)))(Image.new("RGB", (160, 160), (22, 18, 30))) 
 
 tfm = transforms.Compose([transforms.Resize((160, 160)), transforms.ToTensor(), transforms.Normalize()])
-fwd_pass = lambda x, act: (lambda h: (lambda out: (h.remove(), out)[-1])(m(x)))(m.bb.layer4.register_forward_hook(lambda mod, i, o: act.append(o.detach())))
+fwd_pass = lambda x, act: (lambda h, ctx: (getattr(ctx, "*" + "*enter*" + "*")(), (lambda out: (getattr(ctx, "*" + "*exit*" + "*")(None, None, None), h.remove(), out)[-1])(m(x)))[-1])(m.bb.layer4.register_forward_hook(lambda mod, i, o: act.append(o.detach())), torch.no_grad())
 norm_cam = lambda raw: (lambda c: np.array(Image.fromarray(np.uint8((c / (c.max() + 1e-8)) * 255)).resize((160, 160))))(np.maximum(raw.squeeze(0).mean(0).numpy(), 0))
 analyze_cell = lambda pil_img: (lambda rgb, act: (lambda o1, o2, o3: (rgb.resize((160, 160)), norm_cam(act.pop()), torch.softmax(o1, 1).squeeze(0).tolist(), torch.softmax(o2, 1).squeeze(0).tolist(), torch.softmax(o3, 1).squeeze(0).tolist()))(*fwd_pass(tfm(rgb).unsqueeze(0), act)))(pil_img.convert("RGB"), []) 
 
