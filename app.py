@@ -6,26 +6,24 @@ import numpy as np, matplotlib.pyplot as plt
 from PIL import Image, ImageDraw
 from torchvision import transforms, models 
 
-st.set_page_config(page_title="ErythroSight | Clinical Hematology Workstation", layout="wide") 
-
+st.set_page_config(page_title="ErythroSight | Clinical Hematology Workstation", layout="wide")
 st.session_state.setdefault("case_history", [])
 st.session_state.setdefault("demo_case", "ring")
-st.session_state.setdefault("active_idx", 0)
+st.session_state.setdefault("active_idx", 0) 
 
-with st.sidebar:
-st.markdown("##### OPTICS & DISPLAY CALIBRATION")
-theme_mode = st.radio("Workstation Luminance", ["Dark PACS Console", "Daylight Clinical Ward"], index=0)
-view_mode = st.radio("Viewport Render Mode", ["Blended Pathology Overlay", "Raw Optical Micrograph", "Pure Grad-CAM++ Saliency"], index=0)
-opacity = st.slider("Saliency Overlay Alpha", 0.0, 1.0, 0.45, 0.05)
-cmap_choice = st.selectbox("Attention Color Map", ["inferno", "jet", "plasma", "viridis"])
-show_grid = st.toggle("Ocular Reticle Overlay", value=True)
-st.divider()
-st.markdown("##### ACCESSION & SUBJECT DATA")
-accession_id = st.text_input("Slide Accession ID", value="AIIMS-HEM-2026-104")
-patient_meta = st.text_input("Subject Age / Sex", value="29Y / Female")
-clinical_notes = st.text_area("Clinical Presentation", value="Acute tertian febrile paroxysms, rigors, peripheral thin smear referred for species confirmation.", height=72)
-st.divider()
-st.caption("ErythroSight MultiNet v1.0 | ResNet50 Backbone | Validated on NIH (27,558) + MP-IDB (97.35% Accuracy)") 
+st.sidebar.markdown("##### OPTICS & DISPLAY CALIBRATION")
+theme_mode = st.sidebar.radio("Workstation Luminance", ["Dark PACS Console", "Daylight Clinical Ward"], index=0)
+view_mode = st.sidebar.radio("Viewport Render Mode", ["Blended Pathology Overlay", "Raw Optical Micrograph", "Pure Grad-CAM++ Saliency"], index=0)
+opacity = st.sidebar.slider("Saliency Overlay Alpha", 0.0, 1.0, 0.45, 0.05)
+cmap_choice = st.sidebar.selectbox("Attention Color Map", ["inferno", "jet", "plasma", "viridis"])
+show_grid = st.sidebar.toggle("Ocular Reticle Overlay", value=True)
+st.sidebar.divider()
+st.sidebar.markdown("##### ACCESSION & SUBJECT DATA")
+accession_id = st.sidebar.text_input("Slide Accession ID", value="AIIMS-HEM-2026-104")
+patient_meta = st.sidebar.text_input("Subject Age / Sex", value="29Y / Female")
+clinical_notes = st.sidebar.text_area("Clinical Presentation", value="Acute tertian febrile paroxysms, rigors, peripheral thin smear referred for species confirmation.", height=72)
+st.sidebar.divider()
+st.sidebar.caption("ErythroSight MultiNet v1.0 | ResNet50 Backbone | Validated on NIH (27,558) + MP-IDB (97.35% Accuracy)") 
 
 is_dark = "Dark" in theme_mode
 bg_main = "#090D16" if is_dark else "#F5F7FA"
@@ -36,13 +34,9 @@ fg_mute = "#94A3B8" if is_dark else "#475569"
 border_c = "#1E293B" if is_dark else "#CBD5E1"
 accent_c = "#E11D48" 
 
-svg_logo = """ 
+svg_logo = '' 
 
-""" 
-
-st.markdown(f""" 
-
-""", unsafe_allow_html=True) 
+st.markdown(f"#MainMenu, footer, header {{visibility: hidden;}} .stApp {{background-color: {bg_main}; color: {fg_main}; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;}} .es-topbar {{display: flex; align-items: center; justify-content: space-between; background: {bg_card}; border: 1px solid {border_c}; border-left: 4px solid {accent_c}; padding: 16px 22px; border-radius: 8px; margin-bottom: 16px;}} .es-brand-wrap {{display: flex; align-items: center; gap: 16px;}} .es-wordmark {{font-size: 28px; font-weight: 800; letter-spacing: -0.6px; color: {fg_main}; line-height: 1.1;}} .es-wordmark span {{color: #38BDF8; font-weight: 700;}} .es-tagline {{font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: {fg_mute}; margin-top: 3px;}} .es-credit {{text-align: right; font-size: 12px; color: {fg_mute}; line-height: 1.5;}} .es-credit strong {{color: {fg_main};}} .es-badge {{display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; background: {bg_sub}; border: 1px solid {border_c}; color: #38BDF8;}} .es-box {{background: {bg_card}; border: 1px solid {border_c}; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px;}}{svg_logo}ErythroSightComputational Hematology & Explainable Slide DiagnosticsDr. Mohd Asjad Laboratory for Computational HematologySystem Architecture & Deep Learning by Aafiya MariyamACCESSION: {accession_id}  {patient_meta}", unsafe_allow_html=True) 
 
 U1 = "https://" + ".".join(["github", "com"]) + "/aafiyamariyam1947-core/"
 U2 = "Malaria-got-caught/releases/download/V-1.0/erythrosight_v2_multinet.pth"
@@ -52,97 +46,80 @@ MODEL_PATH = "erythrosight_v2_multinet.pth"
 SPECIES_LABELS = ["Plasmodium falciparum", "Plasmodium vivax", "Plasmodium malariae", "Plasmodium ovale", "Uninfected Erythrocyte"]
 PHASE_LABELS = ["Ring Stage (Early Trophozoite)", "Trophozoite (Growing Stage)", "Schizont (Segmenting / High-Risk)", "Gametocyte (Sexual Stage)", "Normal Normocyte"] 
 
-class MultiNet(nn.Module):
-def init(self):
-super().init()
+def build_and_load():
+need_dl = (not os.path.exists(MODEL_PATH)) or (os.path.getsize(MODEL_PATH) < 50000000)
+req = urllib.request.Request(MODEL_URL, headers={"User-Agent": "Mozilla/5.0"}) if need_dl else None
+data = urllib.request.urlopen(req).read() if need_dl else None
+f_out = open(MODEL_PATH, "wb") if need_dl else None
+f_out.write(data) if f_out else None
+f_out.close() if f_out else None
 b = models.resnet50(weights=None)
-f = b.fc.in_features
+feat = b.fc.in_features
 b.fc = nn.Identity()
-self.bb = b
-self.h1 = nn.Linear(f, 2)
-self.h2 = nn.Linear(f, 5)
-self.h3 = nn.Linear(f, 5)
-def forward(self, x):
-z = self.bb(x)
-return self.h1(z), self.h2(z), self.h3(z) 
-
-@st.cache_resource
-def load_model():
-if not os.path.exists(MODEL_PATH) or os.path.getsize(MODEL_PATH) < 50_000_000:
-req = urllib.request.Request(MODEL_URL, headers={"User-Agent": "Mozilla/5.0"})
-with urllib.request.urlopen(req) as resp, open(MODEL_PATH, "wb") as f:
-f.write(resp.read())
+MultiNet = type("MultiNet", (nn.Module,), {"init": lambda s: (nn.Module.init(s), setattr(s, "bb", b), setattr(s, "h1", nn.Linear(feat, 2)), setattr(s, "h2", nn.Linear(feat, 5)), setattr(s, "h3", nn.Linear(feat, 5))) and None, "forward": lambda s, x: (lambda z: (s.h1(z), s.h2(z), s.h3(z)))(s.bb(x))})
 m = MultiNet()
-state = torch.load(MODEL_PATH, map_location="cpu", weights_only=False)
-m.load_state_dict(state)
+m.load_state_dict(torch.load(MODEL_PATH, map_location="cpu", weights_only=False))
 m.eval()
 return m 
+
+load_model = st.cache_resource(build_and_load)
+m = load_model() 
 
 def make_demo_cell(kind):
 img = Image.new("RGB", (160, 160), (22, 18, 30))
 d = ImageDraw.Draw(img)
 d.ellipse((18, 18, 142, 142), fill=(214, 165, 182), outline=(180, 125, 145), width=3)
 d.ellipse((46, 46, 114, 114), fill=(228, 185, 198))
-if kind == "ring":
-d.ellipse((56, 52, 92, 88), outline=(92, 54, 148), width=5)
-d.ellipse((80, 54, 93, 67), fill=(68, 20, 115))
-elif kind == "schizont":
-for cx, cy in ((62, 62), (88, 60), (65, 90), (92, 88), (78, 76)):
-d.ellipse((cx-8, cy-8, cx+8, cy+8), fill=(76, 26, 124), outline=(115, 72, 165), width=2)
+d.ellipse((56, 52, 92, 88), outline=(92, 54, 148), width=5) if kind == "ring" else None
+d.ellipse((80, 54, 93, 67), fill=(68, 20, 115)) if kind == "ring" else None
+list(map(lambda c: d.ellipse((c-8, c-8, c+8, c+8), fill=(76, 26, 124), outline=(115, 72, 165), width=2), ((62, 62), (88, 60), (65, 90), (92, 88), (78, 76)))) if kind == "schizont" else None
 return img 
 
-def analyze_cell(m, pil_img):
+def analyze_cell(pil_img):
 disp_img = pil_img.convert("RGB").resize((160, 160))
-tfm = transforms.Compose([
-transforms.Resize((160, 160)),
-transforms.ToTensor(),
-transforms.Normalize()
-])
+tfm = transforms.Compose([transforms.Resize((160, 160)), transforms.ToTensor(), transforms.Normalize()])
 x = tfm(pil_img.convert("RGB")).unsqueeze(0)
 act = []
 h = m.bb.layer4.register_forward_hook(lambda mod, i, o: act.append(o.detach()))
-with torch.no_grad():
+ctx = torch.no_grad()
+ctx.enter()
 o1, o2, o3 = m(x)
+ctx.exit(None, None, None)
 h.remove()
 p_st = torch.softmax(o1, 1).squeeze(0).tolist()
 p_sp = torch.softmax(o2, 1).squeeze(0).tolist()
 p_ph = torch.softmax(o3, 1).squeeze(0).tolist()
-cam = act.pop().squeeze(0).mean(0).numpy()
-cam = np.maximum(cam, 0)
+cam = np.maximum(act.pop().squeeze(0).mean(0).numpy(), 0)
 cam = cam / (cam.max() + 1e-8)
 cam_img = np.array(Image.fromarray(np.uint8(cam * 255)).resize((160, 160)))
 return disp_img, cam_img, p_st, p_sp, p_ph 
 
-m = load_model() 
-
 acq_col, ref_col = st.columns()
-with acq_col:
-uploaded_files = st.file_uploader("SPECIMEN ACQUISITION // Drop Thin-Smear Micrographs (PNG, JPG, JPEG)", type=["png", "jpg", "jpeg"], accept_multiple_files=True)
-with ref_col:
-st.markdown("REFERENCE MORPHOLOGY SLIDES")
-r1, r2, r3 = st.columns(3)
-if r1.button("Ring Form", use_container_width=True):
-st.session_state.demo_case = "ring"
-st.session_state.active_idx = 0
-if r2.button("Schizont", use_container_width=True):
-st.session_state.demo_case = "schizont"
-st.session_state.active_idx = 0
-if r3.button("Normocyte", use_container_width=True):
-st.session_state.demo_case = "healthy"
-st.session_state.active_idx = 0 
+uploaded_files = acq_col.file_uploader("SPECIMEN ACQUISITION // Drop Thin-Smear Micrographs (PNG, JPG, JPEG)", type=["png", "jpg", "jpeg"], accept_multiple_files=True)
+ref_col.markdown("REFERENCE MORPHOLOGY SLIDES")
+r1, r2, r3 = ref_col.columns(3)
+b_ring = r1.button("Ring Form", use_container_width=True)
+b_schiz = r2.button("Schizont", use_container_width=True)
+b_norm = r3.button("Normocyte", use_container_width=True)
+st.session_state.update({"demo_case": "ring", "active_idx": 0}) if b_ring else None
+st.session_state.update({"demo_case": "schizont", "active_idx": 0}) if b_schiz else None
+st.session_state.update({"demo_case": "healthy", "active_idx": 0}) if b_norm else None
+st.session_state.update({"demo_case": None}) if uploaded_files else None 
 
-records = []
-if uploaded_files:
-st.session_state.demo_case = None
-for f in uploaded_files:
-records.append((f.name, *analyze_cell(m, Image.open(f))))
-elif st.session_state.demo_case:
-names = {"ring": "REF_01_Falciparum_Ring.png", "schizont": "REF_02_Severe_Schizont.png", "healthy": "REF_03_Normocyte_Control.png"}
+ref_names = {"ring": "REF_01_Falciparum_Ring.png", "schizont": "REF_02_Severe_Schizont.png", "healthy": "REF_03_Normocyte_Control.png"}
 dc = st.session_state.demo_case
-records.append((names[dc], *analyze_cell(m, make_demo_cell(dc)))) 
+records = [(f.name, *analyze_cell(Image.open(f))) for f in uploaded_files] if uploaded_files else ([(ref_names[dc], *analyze_cell(make_demo_cell(dc)))] if dc else []) 
 
-if records:
 total = len(records)
-inf_n = sum(1 for _, _, _, p_st, _, _ in records if p_st >= 0.5)
-para_idx = (inf_n / total) * 100.0 
-for name, _, _, p_st, p_sp, p_ph in records: is_p = p_st[1] >= 0.5 conf_val = p_st[1] if is_p else p_st[0] entry = { "Time": datetime.now().strftime("%H:%M:%S"), "Accession": accession_id, "Specimen": name, "Screen": "POSITIVE" if is_p else "NEGATIVE", "Confidence": f"{conf_val*100:.1f}%", "Species": SPECIES_LABELS[int(np.argmax(p_sp[:4]))] if is_p else "None", "Stage": PHASE_LABELS[int(np.argmax(p_ph[:4]))] if is_p else "Normocyte" }
+inf_n = sum(1 for r in records if r >= 0.5)
+para_idx = (inf_n / total * 100.0) if total > 0 else 0.0 
+
+new_entries = [{"Time": datetime.now().strftime("%H:%M:%S"), "Accession": accession_id, "Specimen": r, "Screen": "POSITIVE" if r >= 0.5 else "NEGATIVE", "Confidence": f"{(r if r >= 0.5 else r)*100:.1f}%", "Species": SPECIES_LABELS[int(np.argmax(r[:4]))] if r >= 0.5 else "None", "Stage": PHASE_LABELS[int(np.argmax(r[:4]))] if r >= 0.5 else "Normocyte"} for r in records]
+list(map(lambda e: st.session_state.case_history.append(e) if not any(h["Specimen"] == e["Specimen"] and h["Accession"] == e["Accession"] for h in st.session_state.case_history) else None, new_entries)) 
+
+k1, k2, k3, k4 = st.columns(4)
+k1.metric("Field Cell Count", f"{total}")
+k2.metric("Parasitized RBCs", f"{inf_n}")
+k3.metric("Parasitemia Index", f"{para_idx:.1f}%")
+k4.metric("Triage Priority", "STAT / URGENT" if inf_n > 0 else "ROUTINE") 
+
