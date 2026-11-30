@@ -28,7 +28,8 @@ PATH = "erythrosight_v2_multinet.pth"
 SP = ["Plasmodium falciparum", "Plasmodium vivax", "Plasmodium malariae", "Plasmodium ovale", "Uninfected"]
 PH = ["Ring Stage", "Trophozoite", "Schizont", "Gametocyte", "Normal Normocyte"]
 
-dl = lambda: open(PATH, "wb").write(urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})).read()) if (not os.path.exists(PATH) or os.path.getsize(PATH) = 0.5)
+dl = lambda: open(PATH, "wb").write(urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})).read()) if (not os.path.exists(PATH) or not (os.path.getsize(PATH) > 50000000)) else None
+
 list(map(lambda r: st.session_state.history.append({"Time": datetime.now().strftime("%H:%M:%S"), "Accession": acc_id, "Slide": r, "Result": "POSITIVE" if r >= 0.5 else "NEGATIVE", "Conf": f"{(r if r >= 0.5 else r)*100:.1f}%", "Species": SP[int(np.argmax(r[:4]))] if r >= 0.5 else "None", "Stage": PH[int(np.argmax(r[:4]))] if r >= 0.5 else "Normocyte"}) if not any(h["Slide"] == r and h["Accession"] == acc_id for h in st.session_state.history) else None, recs))
 
 k1, k2, k3, k4 = st.columns(4)
