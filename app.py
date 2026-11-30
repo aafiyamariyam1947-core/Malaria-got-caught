@@ -213,5 +213,5 @@ if records:
                else:
                     st.info(f"**Protocol ({top_species}):** Confirm species via thick/thin smear microscopy. Perform **G6PD enzyme screening** prior to radical anti-relapse therapy for *P. vivax* / *P. ovale*.")
                st.markdown("- **Lab Workup:** CBC, Bilirubin, Creatinine, Blood Glucose\n- **Clinical Correlation:** Assess fever periodicity, rigors, splenomegaly")
-             else:
+               else:
                 st.info("**Negative Screen Protocol:** Single negative thin smear does not exclude early hepatic-stage infection. Repeat smears every 12–24 hrs if febrile symptoms persist.")
