@@ -206,12 +206,8 @@ if records:
                 st.markdown("**Parasite Life Phase:** `Normal Normocyte`")
                 
         with col_rx:
-            st.markdown("##### 🩺 WHO / ICMR Clinical Protocol")
-            if is_para:
-               if "falciparum" in top_species.lower() or "schizont" in top_phase.lower():
-                    st.warning("**HIGH-RISK ALERT:** *P. falciparum* / Schizont stage detected. Evaluate immediately for severe malaria danger signs (cerebral symptoms, hypoglycemia, severe anemia, acidosis).")
-               else:
-                    st.info(f"**Protocol ({top_species}):** Confirm species via thick/thin smear microscopy. Perform **G6PD enzyme screening** prior to radical anti-relapse therapy for *P. vivax* / *P. ovale*.")
-               st.markdown("- **Lab Workup:** CBC, Bilirubin, Creatinine, Blood Glucose\n- **Clinical Correlation:** Assess fever periodicity, rigors, splenomegaly")
-             else:
-                st.info("**Negative Screen Protocol:** Single negative thin smear does not exclude early hepatic-stage infection. Repeat smears every 12–24 hrs if febrile symptoms persist.")
+                st.markdown("##### 🩺 WHO / ICMR Clinical Protocol")
+                high_risk = is_para and ("falciparum" in top_species.lower() or "schizont" in top_phase.lower())
+                alert_txt = "**HIGH-RISK ALERT:** *P. falciparum* / Schizont stage detected. Evaluate immediately for severe malaria danger signs (cerebral symptoms, hypoglycemia, severe anemia, acidosis)." if high_risk else (f"**Protocol ({top_species}):** Confirm species via thick/thin smear microscopy. Perform **G6PD enzyme screening** prior to radical anti-relapse therapy for *P. vivax* / *P. ovale*." if is_para else "**Negative Screen Protocol:** Single negative thin smear does not exclude early hepatic-stage infection. Repeat smears every 12–24 hrs if febrile symptoms persist.")
+                st.warning(alert_txt) if high_risk else st.info(alert_txt)
+                st.markdown("- **Lab Workup:** CBC, Bilirubin, Creatinine, Blood Glucose\n- **Clinical Correlation:** Assess fever periodicity, rigors, splenomegaly") if is_para else None
