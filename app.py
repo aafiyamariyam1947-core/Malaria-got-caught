@@ -1,1 +1,39 @@
+import os, urllib.request
+from datetime import datetime
+import streamlit as st
+import torch, torch.nn as nn
+import numpy as np, matplotlib.pyplot as plt
+from PIL import Image, ImageDraw
+from torchvision import transforms, models
+
+svg = '<svg xmlns="http://w3.org" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#38BDF8" stroke-width="2" stroke-dasharray="4 3"/><circle cx="32" cy="32" r="21" fill="#E11D48" stroke="#FB7185" stroke-width="2"/><circle cx="32" cy="32" r="9" fill="#090D16" fill-opacity="0.45"/><circle cx="40" cy="24" r="3.5" fill="#38BDF8"/></svg>'
+st.set_page_config(page_title="ErythroSight AI", page_icon=svg, layout="wide", initial_sidebar_state="expanded")
+st.session_state.setdefault("hist", [])
+st.session_state.setdefault("demo", "ring")
+st.session_state.setdefault("note", "Tertian febrile episodes; peripheral thin smear.")
+
+st.sidebar.markdown("### ERYTHROSIGHT CONTROLS")
+theme = st.sidebar.selectbox("Interface Theme", ["Obsidian Dark", "Surgical White", "Colorblind-Safe (Okabe-Ito)", "Prismatic Spectrum", "Giemsa Stain"])
+cmap = st.sidebar.selectbox("Optical Heatmap Spectrum", ["cividis" if "Colorblind" in theme else ("rainbow" if "Prismatic" in theme else ("magma" if "Giemsa" in theme else "inferno")), "viridis", "plasma", "jet", "cividis", "rainbow"])
+alpha = st.sidebar.slider("Saliency Overlay Opacity", 0.0, 1.0, 0.45, 0.05)
+grid = st.sidebar.toggle("Ocular Micrometer Grid", True)
+acc = st.sidebar.text_input("Slide Accession ID", "AIIMS-HEM-2026-104")
+
+st.sidebar.divider()
+st.sidebar.markdown("### QUICK SAMPLE SLIDES")
+b1, b2, b3 = st.sidebar.columns(3)
+_ = st.session_state.update({"demo": "ring"}) if b1.button("Ring", type="primary", use_container_width=True) else None
+_ = st.session_state.update({"demo": "schiz"}) if b2.button("Schiz", type="primary", use_container_width=True) else None
+_ = st.session_state.update({"demo": "healthy"}) if b3.button("Normal", type="primary", use_container_width=True) else None
+
+st.sidebar.divider()
+st.sidebar.markdown("### SESSION HISTORY")
+_ = st.sidebar.dataframe(st.session_state.hist, use_container_width=True, height=140)
+_ = (st.session_state.update({"hist": []}) or st.rerun()) if st.sidebar.button("Clear History", type="primary", use_container_width=True) else None
+
+thm = {"Obsidian Dark": ("#0B0F19", "#131A2A", "#F8FAFC", "#1E293B", "#E11D48", "#38BDF8"), "Surgical White": ("#F8FAFC", "#FFFFFF", "#0F172A", "#CBD5E1", "#0284C7", "#0369A1"), "Colorblind-Safe (Okabe-Ito)": ("#0A0E14", "#151D28", "#FFFFFF", "#E69F00", "#56B4E9", "#F0E442"), "Prismatic Spectrum": ("#0D0924", "#18123B", "#F8FAFC", "#A855F7", "#EC4899", "#22D3EE"), "Giemsa Stain": ("#140B18", "#211229", "#FDF4FF", "#C026D3", "#F43F5E", "#E879F9")}
+bg, card, fg, bdr, ac, hi = thm[theme]
+bar = "linear-gradient(90deg,#E11D48,#F59E0B,#10B981,#38BDF8,#8B5CF6)" if "Prismatic" in theme else ac
+logo = f'<svg width="38" height="38" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="29" stroke="{hi}" stroke-width="1.8" stroke-dasharray="4 3"/><circle cx="32" cy="32" r="21" fill="{ac}" stroke="#FB7185" stroke-width="2"/><circle cx="32" cy="32" r="9" fill="#090D16" fill-opacity="0.45"/><circle cx="40" cy="24" r="3.5" fill="{hi}"/></svg>'
+st.html(f"<style>#MainMenu,footer{{visibility:hidden}}.stApp{{background:{bg};color:{fg}}}.ai-hd{{display:flex;justify-content:space-between;align-items:center;background:{card};border:1px solid {bdr};padding:12px 18px;border-radius:10px;margin-bottom:4px}}.ai-bar{{height:4px;background:{bar};border-radius:4px;margin-bottom:14px}}</style><div class='ai-hd'><div style='display:flex;gap:12px;align-items:center'>{logo}<div><div style='font-size:22px;font-weight:800'>Erythro<span style='color:{hi}'>Sight</span> <span style='font-size:12px;font-weight:600;opacity:0.7'>AI</span></div><div style='font-size:10px;letter-spacing:1.3px;opacity:0.75'>DR. MOHD ASJAD LABORATORY FOR COMPUTATIONAL HEMATOLOGY</div></div></div><div style='text-align:right;font-size:11px;opacity:0.85'>Architected by <b>Aafiya Mariyam</b><br><code>{acc}</code></div></div><div class='ai-bar'></div>")
 
