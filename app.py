@@ -9,12 +9,12 @@ from torchvision import transforms, models
 st.set_page_config(page_title="ErythroSight | Clinical Hematology Workstation", layout="wide") 
 
 if "case_history" not in st.session_state:
-st.session_state.case_history = []
+st.session_state.case_history
 if "demo_case" not in st.session_state:
 st.session_state.demo_case = "ring"
 if "active_idx" not in st.session_state:
 st.session_state.active_idx = 0 
-
+  
 with st.sidebar:
 st.markdown("##### OPTICS & DISPLAY CALIBRATION")
 theme_mode = st.radio("Workstation Luminance", ["Dark PACS Console", "Daylight Clinical Ward"], index=0)
